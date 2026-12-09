@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Songbook</title>
+<meta name="theme-color" content="#1f2546">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Songbook">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Figtree:wght@400;600&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, personal and calm
+   IDEA a shelf of glass songbooks floating over soft colour, like Home Base
+   PICTURE the 3D fanned book shelf you swipe through, open spread in the centre
+   COLOUR theme colour blooms on a light or night ground; frosted glass cards; one accent
+   TYPE Outfit display + Figtree text, Playfair italic for cover titles
+   LAYOUT phone: title, shelf, controls, tab bar; laptop: same column centred */
+:root{--gold:#efc666;--acc:#e4b653;--onacc:#2a2109;--b1:#3d5bd9;--b2:#e4b653;--b3:#8a2a4a}
+:root,:root[data-m=light]{color-scheme:light;--base:#f3f2f8;--ink:#1b1d2e;--sub:#5b5e72;--glass:rgba(255,255,255,.42);--edge:rgba(255,255,255,.8);--rule:rgba(27,29,46,.1);--field:rgba(255,255,255,.62);--chip:rgba(255,255,255,.6);--shadow:rgba(40,40,90,.22);--bo:62%;--acct:color-mix(in srgb,var(--acc) 62%,#000)}
+:root[data-m=dark]{color-scheme:dark;--base:#0f1120;--ink:#f3f4fa;--sub:#b1b5ca;--glass:rgba(255,255,255,.08);--edge:rgba(255,255,255,.2);--rule:rgba(255,255,255,.1);--field:rgba(255,255,255,.08);--chip:rgba(255,255,255,.12);--shadow:rgba(0,0,0,.55);--bo:48%;--acct:color-mix(in srgb,var(--acc) 75%,#fff)}
+:root{--scene:radial-gradient(75vmax 65vmax at 0% 0%,color-mix(in srgb,var(--b1) var(--bo),transparent),transparent 70%),radial-gradient(65vmax 60vmax at 100% 45%,color-mix(in srgb,var(--b2) var(--bo),transparent),transparent 70%),radial-gradient(65vmax 55vmax at 15% 100%,color-mix(in srgb,var(--b3) var(--bo),transparent),transparent 70%),var(--base)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--scene);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.gl,.paper,.btn,.back,.tabs,.seg,.field,.chip,.pp{-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{isolation:isolate;position:relative;z-index:0;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:900px;margin:0 auto}
+.top{position:relative;padding:calc(env(safe-area-inset-top,0px) + 22px) 60px 4px;text-align:center}
+.top h1{font:700 clamp(32px,8vw,48px)/1.05 Outfit,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.count{display:inline-flex;align-items:center;gap:10px;margin-top:10px;color:var(--sub);font:600 20px Outfit,sans-serif}
+.count svg{width:30px;height:30px}
+.sample{font-size:13px;color:var(--sub);margin:6px 0 0}
+.thb{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 14px);width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.thb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.pane{min-height:0;overflow:auto;display:none}
+.pane.on{display:block}
+#p-shelf.on{display:grid;grid-template-rows:minmax(0,1fr) auto}
+</style>
+<div class="app">
+<header class="top">
+  <button class="thb" id="thBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.2-1.6-1.2-2.8 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/></svg></button>
+  <h1 id="hTitle">All-Time Favourites</h1>
+  <div class="count" id="hCount"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7c4-2 8-2 12 1v18c-4-3-8-3-12-1z"/><path d="M28 7c-4-2-8-2-12 1v18c4-3 8-3 12-1z"/><circle cx="22" cy="18" r="2"/><path d="M24 18v-7l2 1"/></svg><span id="hN">9 Songs</span></div>
+  <p class="sample" id="sampleNote"></p>
+</header>
+
+<style>
+.stage{min-height:0;display:flex;align-items:center}
+.track{--bw:min(80vw,400px);--sw:calc(var(--bw)*.56);display:flex;width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:36px calc(50% - var(--sw)/2);scrollbar-width:none;position:relative}
+.track::-webkit-scrollbar{display:none}
+.slot{flex:0 0 var(--sw);scroll-snap-align:center;display:flex;justify-content:center;position:relative}
+.book{flex:none;width:var(--bw);aspect-ratio:1.32;display:grid;grid-template-columns:1fr 1fr;border-radius:18px;border:1px solid var(--edge);box-shadow:0 26px 44px -20px var(--shadow),inset 0 1px 0 rgba(255,255,255,.55);will-change:transform;cursor:pointer;color:var(--ink);overflow:hidden}
+.pg{position:relative;padding:14px;overflow:hidden;-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+.pg.l{background:linear-gradient(150deg,rgba(255,255,255,.28),transparent 45%),color-mix(in srgb,var(--c) 70%,transparent);color:var(--gold);display:flex;flex-direction:column;justify-content:flex-end;box-shadow:inset -16px 0 18px -14px rgba(0,0,0,.45)}
+.pg.l b{font:italic 700 clamp(18px,5vw,24px)/1.1 "Playfair Display",Georgia,serif;position:relative;text-wrap:balance;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.pg.l small{position:relative;font-size:13px;color:#fff;margin-top:6px}
+.cvart{position:absolute;right:7%;top:5%;width:70%;fill:url(#cg);stroke:url(#cg);stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.cvart .sh{filter:drop-shadow(0 3px 4px rgba(0,0,0,.28))}
+.cvart .o{fill:none}.cvart .h2{fill:var(--c);stroke:var(--c);opacity:.55}.cvart .w{fill:rgba(255,255,255,.75)}
+.cvart .dk{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.4);stroke-width:.8}
+.cvart .hl{fill:none;stroke:rgba(255,255,255,.6);stroke-width:2.4}
+body.lock .track{visibility:hidden}
+.pg.r{background:linear-gradient(90deg,rgba(0,0,0,.1),transparent 16%),var(--glass)}
+.pg.r h4{margin:0 0 6px;font:700 13px Outfit,sans-serif;color:var(--sub)}
+.pg.r ol{margin:0;padding-left:18px;font-size:13px;line-height:1.55}
+.pg.r li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg.r .emp{list-style:none;margin-left:-18px;color:var(--sub)}
+.more{display:block;margin-top:4px;font-size:13px;color:var(--acct);font-weight:600}
+.book.nb{background:var(--glass);border:2px dashed var(--edge);box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.book.nb span{font:500 48px/1 Outfit,sans-serif;color:var(--acct)}
+.book.nb b{font:600 18px Outfit,sans-serif}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:6px 16px 14px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--edge);background:var(--glass);font-weight:600;color:var(--ink)}
+.btn.pri{background:var(--acc);color:var(--onacc);border-color:transparent}
+.btn.ic{width:44px;padding:0;display:grid;place-items:center;font-size:22px}
+.btn:active{transform:scale(.97)}
+.arts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.arts button{width:64px;height:64px;border-radius:12px;border:3px solid transparent;background:var(--c);position:relative;padding:0}
+.arts button .cvart{width:80%;right:10%;top:10%}
+.arts button.on{border-color:var(--ink)}
+</style>
+<main class="pane on" id="p-shelf">
+  <div class="stage"><div class="track" id="track" tabindex="0" aria-label="Book shelf"></div></div>
+  <div class="ctl">
+    <button class="btn ic" id="prev" aria-label="Previous book">&#8249;</button>
+    <button class="btn pri" id="openB">Open book</button>
+    <button class="btn" id="addS">Add song</button>
+    <button class="btn ic" id="next" aria-label="Next book">&#8250;</button>
+  </div>
+</main>
+
+<style>
+.wrap{padding:8px 16px 24px}
+.paper{background:var(--glass);color:var(--ink);border:1px solid var(--edge);border-radius:20px;padding:4px 12px;box-shadow:0 20px 40px -24px var(--shadow),inset 0 1px 0 rgba(255,255,255,.45)}
+.row{display:grid;grid-template-columns:24px 48px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:10px 2px;min-height:68px}
+.row:last-child{border-bottom:0}
+.row .no{font:600 14px Outfit,sans-serif;color:var(--sub);text-align:right}
+.row b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font:700 16px Outfit,sans-serif;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 60% 55% / .85),hsl(calc(var(--h) + 50) 60% 32% / .85));box-shadow:inset 0 1px 0 rgba(255,255,255,.4);flex:none}
+.art{position:relative;overflow:hidden}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art.big{width:112px;height:112px;border-radius:20px;font-size:36px}
+.seg{display:flex;gap:6px;background:var(--glass);border:1px solid var(--edge);padding:4px;border-radius:24px;margin-bottom:14px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:20px;background:none;font-weight:600;color:var(--sub)}
+.seg button.on{background:var(--acc);color:var(--onacc)}
+.pr{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;background:none;border:0;border-bottom:1px solid var(--rule);text-align:left;padding:6px 2px;font-weight:600}
+.pr:last-child{border-bottom:0}
+.pr span{font:600 14px Outfit,sans-serif;color:var(--acct);white-space:nowrap}
+.field{display:block;width:100%;min-height:48px;font:16px Figtree,sans-serif;padding:10px 14px;border-radius:14px;border:1px solid var(--edge);background:var(--field);color:var(--ink)}
+.field::placeholder{color:var(--sub)}
+.empty{padding:22px 4px;color:var(--sub);text-align:center}
+</style>
+<section class="pane" id="p-people"><div class="wrap">
+  <div class="seg" id="seg"><button class="on" data-r="singers">Singers</button><button data-r="music">Composers</button><button data-r="lyrics">Lyricists</button></div>
+  <div class="paper" id="people"></div>
+</div></section>
+<section class="pane" id="p-search"><div class="wrap">
+  <input class="field" id="q" type="search" placeholder="Song, film, singer, composer, lyricist…" autocomplete="off" style="margin-bottom:14px">
+  <div class="paper" id="results"></div>
+</div></section>
+
+<style>
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 12px calc(env(safe-area-inset-bottom,0px) + 10px);border:1px solid var(--edge);border-radius:26px;background:var(--glass);box-shadow:0 16px 30px -18px var(--shadow)}
+.tabs button{min-height:58px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--sub)}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--acct)}
+</style>
+<nav class="tabs" id="tabs">
+  <button class="on" data-t="shelf"><svg viewBox="0 0 24 24"><path d="M3 5c3-1.5 6-1.5 9 1v14c-3-2.5-6-2.5-9-1z"/><path d="M21 5c-3-1.5-6-1.5-9 1v14c3-2.5 6-2.5 9-1z"/></svg>Shelf</button>
+  <button data-t="people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-4 3.4-6 6.5-6s5.7 2 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14c2.6.2 4.3 2 5 5"/></svg>People</button>
+  <button data-t="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>Search</button>
+</nav>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;display:none;flex-direction:column;background:var(--scene);z-index:10}
+.ov.on{display:flex;animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.oh{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px}
+.oh h2{flex:1;margin:0;font:700 clamp(22px,6vw,30px)/1.1 Outfit,sans-serif;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{width:44px;height:44px;border-radius:22px;border:1px solid var(--edge);background:var(--glass);font-size:26px;line-height:1;flex:none}
+.ob{flex:1;overflow:auto;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 28px);max-width:720px;width:100%;margin:0 auto}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
+.lead{color:var(--sub);margin:0 0 10px;font-weight:600}
+.dhead{display:flex;gap:16px;align-items:center;margin:6px 0 16px}
+.dhead>div{flex:1;min-width:0}.dhead h3{overflow-wrap:anywhere;margin:0;font:700 clamp(24px,6.5vw,32px)/1.08 Outfit,sans-serif;letter-spacing:-.02em}
+.dhead p{margin:4px 0 0;color:var(--sub)}
+.stars{color:var(--acct);letter-spacing:2px;font-size:18px}
+.cred{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 14px}
+.cred dt,.cred dd{margin:0;padding:11px 0;border-bottom:1px solid var(--rule)}
+.cred dt{font-size:13px;font-weight:600;color:var(--sub);padding-top:14px}
+.pp{border:1px solid var(--edge);background:var(--chip);border-radius:16px;min-height:32px;padding:2px 12px;margin:0 6px 6px 0;font-weight:600;color:var(--ink)}
+.quote{margin:16px 0 0;padding:12px 16px;border-left:3px solid var(--acc);background:var(--chip);border-radius:0 12px 12px 0;font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;border-radius:20px;border:1px solid var(--edge);background:var(--glass);padding:0 14px;font-weight:600;color:var(--ink)}
+.chip.on{background:var(--acc);color:var(--onacc);border-color:transparent}
+.h5{font:600 13px Figtree,sans-serif;color:var(--sub);margin:20px 0 8px}
+.am{display:inline-flex;align-items:center;min-height:44px;color:var(--acct);font-weight:600}
+.frm label{display:block;font-size:13px;font-weight:600;color:var(--sub);margin:12px 0 4px}
+.frm .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.frm textarea{min-height:76px;resize:vertical}
+.linkrow{display:flex;gap:8px}
+.linkrow .btn{flex:none}
+.res{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:8px 2px;min-height:60px;color:var(--ink)}
+.res img{width:48px;height:48px;border-radius:10px;object-fit:cover;background:var(--chip)}
+.res b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.res small{display:block;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub);margin-top:10px}.sync i{width:10px;height:10px;border-radius:50%;background:var(--sub);flex:none}.sync i.ok{background:#2fbf71}.sync i.bad{background:#e5484d}.sync i.busy{background:var(--acc)}
+.note{font-size:13px;color:var(--acct);margin:6px 0 0;min-height:1em}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.sw button{width:44px;height:44px;border-radius:12px;border:3px solid transparent;background:var(--c)}
+.sw button.on{border-color:var(--ink)}
+.ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:6px}
+.ths button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border-radius:16px;border:2px solid var(--edge);background:var(--chip);font-weight:600;text-align:left;color:var(--ink)}
+.ths button.on{border-color:var(--acc)}
+.ths i{width:32px;height:32px;border-radius:50%;flex:none;background:radial-gradient(circle at 30% 30%,var(--x1),transparent 70%),linear-gradient(135deg,var(--x2),var(--x3))}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);background:rgba(17,21,40,.85);color:#fff;padding:10px 18px;border-radius:22px;font-weight:600;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.toast.on{opacity:1}
+@media(max-width:380px){.frm .two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="ov" id="ovList" aria-modal="true" role="dialog">
+  <div class="oh"><button class="back" data-close="ovList" aria-label="Back">&#8249;</button><h2 id="lTitle"></h2></div>
+  <div class="ob" id="lBody"></div>
+</section>
+<section class="ov" id="ovSong" aria-modal="true" role="dialog" style="z-index:11">
+  <div class="oh"><button class="back" data-close="ovSong" aria-label="Back">&#8249;</button><h2>Song</h2><button class="btn" id="editS">Edit</button></div>
+  <div class="ob" id="sBody"></div>
+</section>
+<section class="ov" id="ovForm" aria-modal="true" role="dialog" style="z-index:12">
+  <div class="oh"><button class="back" data-close="ovForm" aria-label="Cancel">&#8249;</button><h2 id="fTitle">Add song</h2><button class="btn pri" id="saveS">Save</button></div>
+  <div class="ob"><form class="paper frm" id="frm" style="padding:8px 14px 16px">
+    <label for="f-q">Find on Apple Music</label>
+    <div class="linkrow"><input class="field" id="f-q" type="search" placeholder="Song name, singer or film" enterkeyhint="search"><button type="button" class="btn" id="fFind">Search</button></div>
+    <div id="fRes"></div>
+    <label for="f-link">or paste an Apple Music link</label>
+    <div class="linkrow"><input class="field" id="f-link" inputmode="url" placeholder="Paste from Share › Copy Link"><button type="button" class="btn" id="fill">Fill</button></div>
+    <p class="note" id="fNote"></p>
+    <label for="f-t">Song title *</label><input class="field" id="f-t" required>
+    <div class="two"><div><label for="f-film">Film or album</label><input class="field" id="f-film"></div><div><label for="f-year">Year</label><input class="field" id="f-year" inputmode="numeric" maxlength="4"></div></div>
+    <div class="two"><div><label for="f-lang">Language</label><input class="field" id="f-lang" list="langs"></div><div><label for="f-genre">Genre</label><input class="field" id="f-genre" list="genres"></div></div>
+    <label for="f-sing">Singers (comma between names)</label><input class="field" id="f-sing" list="names">
+    <label for="f-music">Composer or music director</label><input class="field" id="f-music" list="names">
+    <label for="f-lyr">Lyricist</label><input class="field" id="f-lyr" list="names">
+    <label for="f-rate">Your rating</label>
+    <select class="field" id="f-rate"><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select>
+    <label for="f-line">Favourite line</label><input class="field" id="f-line">
+    <label for="f-notes">Notes</label><textarea class="field" id="f-notes"></textarea>
+    <label>Books</label><div class="chips" id="fBooks" style="--x:0"></div>
+  </form></div>
+</section>
+<section class="ov" id="ovBook" aria-modal="true" role="dialog" style="z-index:12">
+  <div class="oh"><button class="back" data-close="ovBook" aria-label="Cancel">&#8249;</button><h2>New book</h2><button class="btn pri" id="saveB">Create</button></div>
+  <div class="ob"><div class="paper frm" style="padding:8px 14px 16px">
+    <label for="b-name">Book name</label><input class="field" id="b-name" placeholder="e.g. Rain songs">
+    <label>Cover colour</label><div class="sw" id="bSw"></div>
+    <label>Cover art</label><div class="arts" id="bArt"></div>
+  </div></div>
+</section>
+<section class="ov" id="ovTheme" aria-modal="true" role="dialog" style="z-index:12">
+  <div class="oh"><button class="back" data-close="ovTheme" aria-label="Back">&#8249;</button><h2>Settings</h2></div>
+  <div class="ob"><div class="paper frm" style="padding:8px 14px 18px">
+    <label>Mode</label><div class="seg" id="modeSeg" style="margin:0"><button data-m="auto">Auto</button><button data-m="light">Light</button><button data-m="dark">Dark</button></div>
+    <label>Theme</label><div class="ths" id="thList"></div>
+  </div>
+  <p class="h5">Google Sheets</p>
+  <div class="paper frm" style="padding:8px 14px 18px">
+    <label for="syUrl">Web app address</label><input class="field" id="syUrl" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="syKey">Key</label><input class="field" id="syKey" autocomplete="off" placeholder="From the top of your script">
+    <div class="acts" style="margin:12px 0 0"><button class="btn pri" id="sySave" type="button">Connect</button><button class="btn" id="syNow" type="button">Sync now</button></div>
+    <p class="sync"><i id="syDot"></i><span id="syTxt">Not connected. Songs are kept on this phone only.</span></p>
+  </div>
+  <p class="h5">Backup</p>
+  <div class="acts"><button class="btn" id="cpAll" type="button">Copy all songs for Sheets</button></div>
+  </div>
+</section>
+<section class="ov" id="ovImp" aria-modal="true" role="dialog" style="z-index:12">
+  <div class="oh"><button class="back" data-close="ovImp" aria-label="Back">&#8249;</button><h2>Import list</h2><button class="btn pri" id="impGo">Add</button></div>
+  <div class="ob"><div class="paper frm" style="padding:8px 14px 18px">
+    <label for="impTxt">Paste songs into <span id="impBook"></span>, one per line</label>
+    <textarea class="field" id="impTxt" style="min-height:200px" placeholder="Song – Singer&#10;Song – Singer – Film or album"></textarea>
+    <p class="note" id="impPrev"></p>
+  </div></div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+<datalist id="names"></datalist>
+<datalist id="langs"><option>Telugu</option><option>Hindi</option><option>Tamil</option><option>English</option><option>Kannada</option><option>Malayalam</option></datalist>
+<datalist id="genres"><option>Melody</option><option>Classical</option><option>Dance</option><option>Folk</option><option>Rock</option><option>Pop</option><option>Devotional</option></datalist>
+
+<script>
+{
+const K='songbook.v1';
+const COLORS=['#1d3a8a','#7a2236','#0e5c5f','#9a4a1c','#2b2f45','#8a6a12'];
+const BOOKS=[{id:'fav',name:'All-Time Favourites',c:'#1d3a8a',a:0}];
+const L=x=>x?x.split('/'):[];
+const mk=(id,t,film,year,lang,genre,singers,music,lyrics,rating,books,notes='')=>({id,t,film,year,lang,genre,singers:L(singers),music:L(music),lyrics:L(lyrics),rating,books:books.split(' '),notes,line:'',link:''});
+const SONGS=[];
+let st=null;
+try{st=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!st||!Array.isArray(st.songs)||!Array.isArray(st.books))st={books:BOOKS,songs:SONGS,cur:0,edited:true};
+const TH={gold:{n:'Navy and gold',a:'#e4b653',o:'#2a2109',b:['#3d5bd9','#e4b653','#8a2a4a']},orange:{n:'Orange',a:'#f2862e',o:'#fff',b:['#ffb36b','#ff6f61','#ffd166']},purple:{n:'Purple',a:'#8b5cf6',o:'#fff',b:['#b794ff','#7c4dff','#f5a3e6']},blue:{n:'Blue',a:'#2f7cf6',o:'#fff',b:['#7cc4ff','#3b6cf6','#6ee7f9']},green:{n:'Green',a:'#1f9d66',o:'#fff',b:['#7be3b0','#1f9d66','#d4f28c']},rose:{n:'Rose',a:'#e8508a',o:'#fff',b:['#ff9ec4','#e8508a','#ffc2a8']}};
+const SK='songbook.sync';
+let sy={};try{sy=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
+const sig=()=>JSON.stringify([st.books,st.songs]);
+let pushT=0,busy=false;
+const save=()=>{if(sy.url&&sig()!==sy.last){sy.dirty=true;svSy();clearTimeout(pushT);pushT=setTimeout(push,1200)}try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+const svSy=()=>{try{localStorage.setItem(SK,JSON.stringify(sy))}catch(e){}};
+const syMsg=(cls,txt)=>{const d=document.querySelector('#syDot'),t=document.querySelector('#syTxt');if(d){d.className=cls;t.textContent=txt}};
+const when=()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+const call=async(body)=>{const r=body?await fetch(sy.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}):await fetch(`${sy.url}?op=get&k=${encodeURIComponent(sy.k)}&t=${Date.now()}`);
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Sync failed');return j};
+async function push(){if(!sy.url||busy)return;busy=true;syMsg('busy','Saving to Google Sheets…');
+  try{const s=sig();await call({op:'put',k:sy.k,data:{books:st.books,songs:st.songs}});sy.last=s;sy.dirty=sig()!==s;svSy();syMsg('ok','Saved to Google Sheets at '+when())}
+  catch(e){syMsg('bad',e.message==='Wrong key'?'Wrong key. Check it in your script.':'Not saved yet. Will retry when online.')}
+  busy=false;if(sy.dirty){clearTimeout(pushT);pushT=setTimeout(push,4000)}}
+async function pull(){if(!sy.url||busy)return;if(sy.dirty)return push();busy=true;syMsg('busy','Checking Google Sheets…');
+  try{const j=await call();const d=j.data||{};
+    if(sy.first&&Array.isArray(d.books)&&d.books.length&&st.songs.length){const bi=new Set(d.books.map(b=>b.id)),si=new Set((d.songs||[]).map(s=>s.id));
+      st.books=[...d.books,...st.books.filter(b=>!bi.has(b.id))];st.songs=[...(d.songs||[]),...st.songs.filter(s=>!si.has(s.id))];sy.first=false;sy.dirty=true;svSy();busy=false;refresh();return push()}
+    sy.first=false;
+    if(Array.isArray(d.books)&&d.books.length){st.books=d.books;st.songs=Array.isArray(d.songs)?d.songs:[];sy.last=sig();svSy();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){};refresh()}
+    else if(st.books.length){busy=false;sy.dirty=true;return push()}
+    syMsg('ok','Up to date at '+when())}
+  catch(e){syMsg('bad',e.message==='Wrong key'?'Wrong key. Check it in your script.':'Offline. Songs are safe on this phone.')}
+  busy=false}
+const $=s=>document.querySelector(s);
+const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+const applyTheme=()=>{const t=TH[st.th]||TH.gold;const p=root.style;p.setProperty('--acc',t.a);p.setProperty('--onacc',t.o);t.b.forEach((c,k)=>p.setProperty('--b'+(k+1),c));
+  const m=st.mode||'auto';const dark=m==='dark'||(m==='auto'&&(root.dataset.theme?root.dataset.theme==='dark':mq.matches));root.dataset.m=dark?'dark':'light';
+  const ms=document.querySelector('#modeSeg');if(ms){[...ms.children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  document.querySelector('#thList').innerHTML=Object.entries(TH).map(([k,v])=>`<button data-t="${k}" class="${k===(st.th||'gold')?'on':''}"><i style="--x1:${v.b[0]};--x2:${v.b[1]};--x3:${v.b[2]}"></i>${v.n}</button>`).join('')}};
+mq.addEventListener?.('change',applyTheme);
+new MutationObserver(applyTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inBook=id=>st.songs.filter(s=>s.books.includes(id));
+const hue=t=>{let h=7;for(const ch of String(t))h=(h*31+ch.charCodeAt(0))%360;return h};
+const ini=t=>String(t).split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const art=(s,c='art')=>`<span class="${c}" style="--h:${hue(s.t)}" aria-hidden="true">${/^https:\/\//.test(s.art||'')?`<img src="${esc(s.art)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}${esc(ini(s.t))}</span>`;
+const sub=s=>s.film?(s.year?`${s.film} (${s.year})`:s.film):(s.year||'');
+const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+const roles=[['singers','Singers'],['music','Composers'],['lyrics','Lyrics']];
+const toastEl=$('#toast');let tt=0;
+const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2200)};
+const lk=()=>document.body.classList.toggle('lock',!!document.querySelector('.ov.on'));
+const show=id=>{$('#'+id).classList.add('on');lk()};
+const hide=id=>{$('#'+id).classList.remove('on');lk()};
+
+/* shelf */
+const track=$('#track');
+const ART=[
+ /* notes */ `<g class="sh"><ellipse cx="34" cy="68" rx="9.5" ry="6.8" transform="rotate(-22 34 68)"/><ellipse cx="64" cy="60" rx="9.5" ry="6.8" transform="rotate(-22 64 60)"/><rect x="40.6" y="26" width="3.6" height="42" rx="1.8"/><rect x="70.6" y="18" width="3.6" height="42" rx="1.8"/><path d="M40.6 26L74.2 18v9.5L40.6 35.5z"/></g>`,
+ /* microphone */ `<g class="sh"><rect x="36" y="12" width="28" height="44" rx="14"/><g class="o h2" stroke-width="1.4"><path d="M41 22H59M40 29H60M40 36H60M40 43H60M41 50H59"/></g><rect class="w" x="35" y="38" width="30" height="4.5" rx="2.2"/><path class="o" stroke-width="3.6" d="M27 36a23 23 0 0 0 46 0"/><rect x="48.2" y="59" width="3.6" height="19" rx="1.8"/><rect x="34" y="77" width="32" height="4.5" rx="2.2"/></g>`,
+ /* headphones */ `<g class="sh"><path class="o" stroke-width="6.5" d="M20 62a30 30 0 0 1 60 0"/><rect x="11" y="54" width="19" height="31" rx="8.5"/><rect x="70" y="54" width="19" height="31" rx="8.5"/><rect class="h2" x="17" y="61" width="7" height="17" rx="3.5"/><rect class="h2" x="76" y="61" width="7" height="17" rx="3.5"/></g>`,
+ /* vinyl */ `<g class="sh"><circle cx="46" cy="54" r="33" style="fill:rgba(12,14,30,.55);stroke:rgba(255,255,255,.35);stroke-width:.8"/><g class="o" style="stroke:rgba(255,255,255,.2)" stroke-width=".9"><circle cx="46" cy="54" r="28"/><circle cx="46" cy="54" r="23.5"/><circle cx="46" cy="54" r="19"/></g><circle cx="46" cy="54" r="12"/><circle class="h2" cx="46" cy="54" r="2.4"/><path class="o" style="stroke:rgba(255,255,255,.55)" stroke-width="2.4" d="M24 40a26 26 0 0 1 16-13"/><circle cx="84" cy="16" r="5"/><path class="o" stroke-width="3.2" d="M84 16L80 34L62 54"/></g>`,
+ /* guitar */ `<g class="sh"><path class="o" stroke-width="6" d="M58 43L84 14"/><rect x="81" y="4" width="12" height="15" rx="3.5" transform="rotate(42 87 11)"/><circle cx="38" cy="68" r="21"/><circle cx="53" cy="50" r="14.5"/><circle class="h2" cx="46" cy="59" r="6.5"/><rect class="h2" x="25" y="73" width="14" height="3.6" rx="1.8" transform="rotate(-42 32 75)"/><path class="o h2" stroke-width=".9" d="M34 72L82 17M36 74L84 19"/></g>`
+];
+const cov=(b,i)=>`<svg class="cvart" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" style="stop-color:#fff;stop-opacity:.96"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><circle class="dk" cx="50" cy="50" r="45"/><path class="hl" d="M16 36a37 37 0 0 1 28-25"/>${ART[(b.a??i)%ART.length]}</svg>`;
+let cur=Math.min(st.cur||0,st.books.length),slots=[],raf=0;
+const renderShelf=()=>{
+  track.innerHTML=st.books.map((b,i)=>{const ss=inBook(b.id);
+    return `<div class="slot" data-i="${i}"><div class="book" style="--c:${esc(b.c)}"><div class="pg l">${cov(b,i)}<b>${esc(b.name)}</b><small>${ss.length} songs</small></div><div class="pg r"><h4>Contents</h4><ol>${ss.slice(0,6).map(s=>`<li>${esc(s.t)}</li>`).join('')||'<li class="emp">Empty. Add a song.</li>'}</ol>${ss.length>6?`<span class="more">+${ss.length-6} more</span>`:''}</div></div></div>`}).join('')
+   +`<div class="slot" data-i="${st.books.length}"><div class="book nb"><span>+</span><b>New book</b></div></div>`;
+  slots=[...track.children];
+};
+const setCur=i=>{
+  if(i===cur&&$('#hTitle').dataset.set)return;cur=i;st.cur=i;$('#hTitle').dataset.set=1;
+  const b=st.books[i];
+  $('#hTitle').textContent=b?b.name:'New book';
+  const n=b?inBook(b.id).length:0;
+  $('#hN').textContent=b?`${n} Song${n===1?'':'s'}`:'Start a collection';
+  $('#openB').textContent=b?'Open book':'Create book';
+};
+const fx=()=>{
+  const r=track.getBoundingClientRect(),cx=r.left+r.width/2;let best=0,bd=1e9;
+  slots.forEach((s,i)=>{const sr=s.getBoundingClientRect();const d=(sr.left+sr.width/2-cx)/sr.width;const a=Math.max(-2.2,Math.min(2.2,d));const ad=Math.abs(a);
+    s.firstElementChild.style.transform=`perspective(1100px) rotateY(${(-Math.sign(a)*Math.min(ad,1)*42).toFixed(2)}deg) translateZ(${(-ad*70).toFixed(1)}px) scale(${(1-Math.min(ad,1)*.1).toFixed(3)})`;
+    s.style.zIndex=String(100-Math.round(ad*10));
+    if(Math.abs(d)<bd){bd=Math.abs(d);best=i}});
+  setCur(best);
+};
+const goTo=(i,smooth)=>{i=Math.max(0,Math.min(slots.length-1,i));const s=slots[i];if(!s)return;track.scrollTo({left:s.offsetLeft-(track.clientWidth-s.offsetWidth)/2,behavior:smooth?'smooth':'auto'})};
+track.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;fx()})},{passive:true});
+const ro=new ResizeObserver(()=>fx());ro.observe(track);
+track.addEventListener('click',e=>{const s=e.target.closest('.slot');if(!s)return;const i=+s.dataset.i;if(i!==cur)goTo(i,true);else openCur()});
+const openCur=()=>{const b=st.books[cur];b?openBook(b.id):openNewBook()};
+$('#openB').onclick=openCur;
+$('#prev').onclick=()=>goTo(cur-1,true);
+$('#next').onclick=()=>goTo(cur+1,true);
+$('#addS').onclick=()=>openForm(null,st.books[cur]?.id);
+
+/* list view: a book or a person */
+let lc=null;
+const row=(s,i)=>`<button class="row" data-id="${esc(s.id)}"><span class="no">${i+1}</span>${art(s)}<span><b>${esc(s.t)}</b><small>${esc(sub(s))}</small><small>${esc(s.singers.join(', '))}</small></span></button>`;
+const listSongs=()=>lc.type==='book'?inBook(lc.id):st.songs.filter(s=>roles.some(([r])=>s[r].includes(lc.id)));
+const renderList=()=>{
+  if(!lc)return;const ss=listSongs();const b=lc.type==='book'?st.books.find(x=>x.id===lc.id):null;
+  if(lc.type==='book'&&!b){hide('ovList');lc=null;return}
+  $('#lTitle').textContent=b?b.name:lc.id;
+  let lead=`${ss.length} song${ss.length===1?'':'s'}`;
+  if(!b){const rs=roles.filter(([r])=>ss.some(s=>s[r].includes(lc.id))).map(([,l])=>l.toLowerCase());lead+=` · ${rs.join(', ')}`}
+  $('#lBody').innerHTML=(b?`<div class="acts"><button class="btn pri" id="lAdd">Add song</button><button class="btn" id="lImp">Import list</button><button class="btn" id="lCsv">Copy for Sheets</button><button class="btn" id="lDel">Delete book</button></div>`:'')
+   +`<p class="lead">${esc(lead)}</p><div class="paper">${ss.map(row).join('')||'<p class="empty">No songs in this book yet.</p>'}</div>`;
+  if(b){
+    $('#lAdd').onclick=()=>openForm(null,b.id);
+    $('#lCsv').onclick=()=>copyCsv(ss);
+    $('#lImp').onclick=()=>{ib=b.id;$('#impTxt').value='';$('#impPrev').textContent='';$('#impBook').textContent=b.name;show('ovImp')};
+    const del=$('#lDel');del.onclick=()=>{if(del.dataset.arm){st.books=st.books.filter(x=>x.id!==b.id);st.songs.forEach(s=>s.books=s.books.filter(x=>x!==b.id));st.edited=true;save();hide('ovList');lc=null;refresh();toast('Book deleted');}else{del.dataset.arm=1;del.textContent='Tap again to delete'}};
+  }
+};
+const openBook=id=>{lc={type:'book',id};renderList();show('ovList');$('#lBody').scrollTop=0};
+const openPerson=n=>{lc={type:'person',id:n};renderList();show('ovList')};
+const copyCsv=ss=>{
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const lines=[['Title','Film or album','Year','Language','Genre','Singers','Composers','Lyricists','Rating','Favourite line','Notes','Apple Music link'].map(q).join(',')]
+   .concat(ss.map(s=>[s.t,s.film,s.year,s.lang,s.genre,s.singers.join(', '),s.music.join(', '),s.lyrics.join(', '),s.rating,s.line,s.notes,s.link].map(q).join(',')));
+  try{navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Copied. Paste into Google Sheets'),()=>toast('Copy is blocked here'))}catch(e){toast('Copy is blocked here')}
+};
+
+/* song detail */
+let cs=null;
+const openSong=id=>{cs=st.songs.find(s=>s.id===id);if(!cs)return;renderSong();show('ovSong');$('#sBody').scrollTop=0};
+const renderSong=()=>{
+  const s=cs;const pp=(arr)=>arr.length?arr.map(n=>`<button class="pp" data-p="${esc(n)}">${esc(n)}</button>`).join(''):'<span style="color:#9a937f">Not added</span>';
+  const info=[['Singers',pp(s.singers)],['Composers',pp(s.music)],['Lyrics',pp(s.lyrics)],['Film or album',esc(s.film||'–')],['Year',esc(s.year||'–')],['Language',esc(s.lang||'–')],['Genre',esc(s.genre||'–')]];
+  $('#sBody').innerHTML=`<div class="paper" style="padding:14px 16px 18px"><div class="dhead">${art(s,'art big')}<div><h3>${esc(s.t)}</h3><p>${esc(sub(s))}</p><p class="stars" aria-label="${s.rating} of 5">${stars(+s.rating||0)}</p></div></div>
+   <dl class="cred">${info.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+   ${s.line?`<p class="quote">${esc(s.line)}</p>`:''}${s.notes?`<p style="margin:14px 0 0">${esc(s.notes)}</p>`:''}</div>
+   ${/^https:\/\/music\.apple\.com\//.test(s.link)?`<a class="am" href="${esc(s.link)}" target="_blank" rel="noopener">Open in Apple Music ›</a>`:''}
+   <p class="h5">In books</p><div class="chips">${st.books.map(b=>`<button class="chip${s.books.includes(b.id)?' on':''}" data-b="${esc(b.id)}">${esc(b.name)}</button>`).join('')}</div>
+   <p class="h5">More</p><button class="btn" id="sDel">Delete song</button>`;
+  const del=$('#sDel');del.onclick=()=>{if(del.dataset.arm){st.songs=st.songs.filter(x=>x!==cs);st.edited=true;save();hide('ovSong');refresh();toast('Song deleted')}else{del.dataset.arm=1;del.textContent='Tap again to delete'}};
+};
+$('#sBody').addEventListener('click',e=>{
+  const p=e.target.closest('.pp');if(p){hide('ovSong');openPerson(p.dataset.p);return}
+  const c=e.target.closest('.chip');if(c){const id=c.dataset.b;cs.books=cs.books.includes(id)?cs.books.filter(x=>x!==id):[...cs.books,id];st.edited=true;save();c.classList.toggle('on');refresh(true)}
+});
+$('#editS').onclick=()=>cs&&openForm(cs.id);
+
+/* add / edit form */
+let fid=null,fb=[];
+const F=k=>$('#f-'+k);
+const openForm=(id,book)=>{
+  fid=id;const s=id?st.songs.find(x=>x.id===id):null;
+  $('#fTitle').textContent=s?'Edit song':'Add song';$('#fNote').textContent='';F('q').value='';$('#fRes').innerHTML='';fArt=s?.art||'';
+  F('link').value=s?.link||'';F('t').value=s?.t||'';F('film').value=s?.film||'';F('year').value=s?.year||'';F('lang').value=s?.lang||'';F('genre').value=s?.genre||'';
+  F('sing').value=s?s.singers.join(', '):'';F('music').value=s?s.music.join(', '):'';F('lyr').value=s?s.lyrics.join(', '):'';
+  F('rate').value=String(s?.rating||5);F('line').value=s?.line||'';F('notes').value=s?.notes||'';
+  fb=s?[...s.books]:(book?[book]:[]);renderFb();
+  $('#names').innerHTML=[...new Set(st.songs.flatMap(x=>[...x.singers,...x.music,...x.lyrics]))].sort().map(n=>`<option value="${esc(n)}">`).join('');
+  show('ovForm');
+};
+const renderFb=()=>{$('#fBooks').innerHTML=st.books.map(b=>`<button type="button" class="chip${fb.includes(b.id)?' on':''}" data-b="${esc(b.id)}" >${esc(b.name)}</button>`).join('')};
+$('#fBooks').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;const id=c.dataset.b;fb=fb.includes(id)?fb.filter(x=>x!==id):[...fb,id];renderFb()});
+const nm=v=>v.split(',').map(x=>x.trim()).filter(Boolean);
+/* Apple Music (iTunes) lookups, by JSONP so no server is needed */
+const jsonp=u=>new Promise((res,rej)=>{const cb='sbcb'+Date.now()+Math.floor(Math.random()*1e6);const sc=document.createElement('script');let done=false;
+  const end=()=>{done=true;try{delete window[cb]}catch(e){window[cb]=undefined}sc.remove()};
+  window[cb]=d=>{if(!done){end();res(d)}};sc.onerror=()=>{if(!done){end();rej(new Error('net'))}};setTimeout(()=>{if(!done){end();rej(new Error('timeout'))}},12000);
+  sc.src=u+(u.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(sc)});
+const cleanAlbum=a=>String(a||'').replace(/\s*[\(\[](original motion picture soundtrack|from [^)\]]*|original soundtrack|ost)[\)\]]/ig,'').replace(/\s*-\s*(single|ep)$/i,'').trim();
+const splitArtists=a=>String(a||'').split(/\s*(?:,|&| and | x )\s*/i).map(x=>x.trim()).filter(Boolean);
+const applyTrack=t=>{
+  F('t').value=t.trackName||F('t').value;F('film').value=cleanAlbum(t.collectionName)||F('film').value;
+  if(t.releaseDate)F('year').value=String(t.releaseDate).slice(0,4);
+  if(t.primaryGenreName&&!F('genre').value)F('genre').value=t.primaryGenreName;
+  if(t.artistName)F('sing').value=splitArtists(t.artistName).join(', ');
+  if(t.trackViewUrl)F('link').value=t.trackViewUrl.split('&uo=')[0].split('?uo=')[0];
+  fArt=t.artworkUrl100?t.artworkUrl100.replace(/\/\d+x\d+(bb)?\./,'/600x600bb.'):fArt;
+  $('#fNote').textContent='Filled from Apple Music. Add the composer and lyricist below.';$('#fRes').innerHTML='';
+};
+let fArt='',fHits=[];
+$('#fFind').onclick=async()=>{const q=F('q').value.trim();if(!q)return;const box=$('#fRes');box.innerHTML='<p class="note">Searching…</p>';
+  try{const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=12&country=au`);fHits=(d.results||[]).filter(x=>x.trackName);
+    box.innerHTML=fHits.map((x,k)=>`<button type="button" class="res" data-k="${k}"><img src="${esc(x.artworkUrl100||'')}" alt="" referrerpolicy="no-referrer"><span><b>${esc(x.trackName)}</b><small>${esc(x.artistName||'')}</small><small>${esc(cleanAlbum(x.collectionName))}${x.releaseDate?' ('+esc(String(x.releaseDate).slice(0,4))+')':''}</small></span></button>`).join('')||'<p class="note">No songs found. Try fewer words.</p>'}
+  catch(e){box.innerHTML='<p class="note">Could not reach Apple Music. Check your connection.</p>'}};
+F('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#fFind').click()}});
+$('#fRes').addEventListener('click',e=>{const b=e.target.closest('.res');if(b)applyTrack(fHits[+b.dataset.k])});
+$('#fill').onclick=async()=>{
+  const note=$('#fNote');let u;
+  try{u=new URL(F('link').value.trim());if(!/(^|\.)music\.apple\.com$/.test(u.hostname))throw 0}catch(e){note.textContent='That does not look like an Apple Music link. In Apple Music tap Share, then Copy Link.';return}
+  const seg=u.pathname.split('/').filter(Boolean);
+  if(seg.includes('playlist')){note.textContent='That is a playlist link. Open a book and use Import list to add many songs at once.';return}
+  const id=u.searchParams.get('i')||(seg.includes('song')?seg[seg.length-1]:'');
+  if(!/^\d+$/.test(id||'')){note.textContent='That link is for an album. Open the song itself in Apple Music and copy its link.';return}
+  note.textContent='Looking up…';
+  try{const d=await jsonp(`https://itunes.apple.com/lookup?id=${id}&country=au`);const t=(d.results||[]).find(x=>x.trackName);if(!t)throw 0;applyTrack(t)}
+  catch(e){note.textContent='Could not find that song on Apple Music.'}
+};
+$('#saveS').onclick=()=>{
+  const t=F('t').value.trim();if(!t){F('t').focus();toast('Add a song title');return}
+  const y=F('year').value.trim();
+  const d={t,film:F('film').value.trim(),year:/^\d{4}$/.test(y)?y:'',lang:F('lang').value.trim(),genre:F('genre').value.trim(),singers:nm(F('sing').value),music:nm(F('music').value),lyrics:nm(F('lyr').value),rating:+F('rate').value,line:F('line').value.trim(),notes:F('notes').value.trim(),link:F('link').value.trim(),art:fArt,books:[...fb]};
+  if(fid){const s=st.songs.find(x=>x.id===fid);Object.assign(s,d);cs=s}else{st.songs.push({id:'s'+Date.now(),...d})}
+  st.edited=true;save();hide('ovForm');refresh();if(fid&&$('#ovSong').classList.contains('on'))renderSong();toast(fid?'Song updated':'Song added');
+};
+
+/* import a pasted list */
+let ib=null;
+const parseList=t=>t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+  let p=l.includes('\t')?l.split('\t'):l.split(/\s+[–—-]\s+/);
+  p=p.map(x=>x.trim()).filter(x=>x&&!/^\d{1,2}:\d{2}$/.test(x)&&!/^\d+[.)]?$/.test(x));
+  return {t:(p[0]||'').replace(/^\d+[.)]\s+/,''),singers:p[1]?nm(p[1].replace(/\s*&\s*/g,',')):[],film:p[2]||''}}).filter(x=>x.t);
+$('#impTxt').addEventListener('input',()=>{const n=parseList($('#impTxt').value).length;$('#impPrev').textContent=n?`${n} song${n===1?'':'s'} ready to add. Add the composer and lyricist later with Edit.`:''});
+$('#impGo').onclick=()=>{const L=parseList($('#impTxt').value);if(!L.length){toast('Paste at least one song');return}
+  let add=0,join=0;L.forEach((x,k)=>{const ex=st.songs.find(s=>s.t.toLowerCase()===x.t.toLowerCase());
+    if(ex){if(!ex.books.includes(ib)){ex.books.push(ib);join++}}else{st.songs.push({id:'s'+Date.now()+'_'+k,t:x.t,film:x.film,year:'',lang:'',genre:'',singers:x.singers,music:[],lyrics:[],rating:5,line:'',notes:'',link:'',books:[ib]});add++}});
+  st.edited=true;save();hide('ovImp');refresh();toast(`${add} added${join?`, ${join} already saved`:''}`)};
+
+/* new book */
+let bc=COLORS[0],ba=0;
+const openNewBook=()=>{$('#b-name').value='';bc=COLORS[st.books.length%COLORS.length];ba=st.books.length%ART.length;renderSw();show('ovBook');setTimeout(()=>$('#b-name').focus(),50)};
+const renderSw=()=>{$('#bSw').innerHTML=COLORS.map(c=>`<button type="button" style="--c:${c}" class="${c===bc?'on':''}" data-c="${c}" aria-label="Colour ${c}"></button>`).join('');
+  $('#bArt').innerHTML=ART.map((a,k)=>`<button type="button" style="--c:${bc}" class="${k===ba?'on':''}" data-a="${k}" aria-label="Cover art ${k+1}">${cov({a:k},0)}</button>`).join('')};
+$('#bArt').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ba=+b.dataset.a;renderSw()}});
+$('#bSw').addEventListener('click',e=>{const b=e.target.closest('button');if(b){bc=b.dataset.c;renderSw()}});
+$('#saveB').onclick=()=>{const n=$('#b-name').value.trim();if(!n){$('#b-name').focus();return}
+  st.books.push({id:'b'+Date.now(),name:n,c:bc,a:ba});st.edited=true;save();hide('ovBook');refresh();goTo(st.books.length-1,true);toast('Book created')};
+
+/* people + search */
+let role='singers';
+const renderPeople=()=>{const m=new Map();st.songs.forEach(s=>s[role].forEach(n=>m.set(n,(m.get(n)||0)+1)));
+  const a=[...m].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0]));
+  $('#people').innerHTML=a.map(([n,c])=>`<button class="pr" data-p="${esc(n)}">${esc(n)}<span>${c} song${c===1?'':'s'}</span></button>`).join('')||'<p class="empty">No names yet.</p>'};
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;role=b.dataset.r;[...$('#seg').children].forEach(x=>x.classList.toggle('on',x===b));renderPeople()});
+$('#people').addEventListener('click',e=>{const b=e.target.closest('.pr');if(b)openPerson(b.dataset.p)});
+const renderSearch=()=>{const q=$('#q').value.trim().toLowerCase();
+  const ss=q?st.songs.filter(s=>[s.t,s.film,s.year,s.lang,s.genre,...s.singers,...s.music,...s.lyrics].join(' ').toLowerCase().includes(q)):st.songs;
+  $('#results').innerHTML=ss.map(row).join('')||'<p class="empty">No songs match.</p>'};
+$('#q').addEventListener('input',renderSearch);
+
+/* tabs, rows, closing */
+const tabT={people:'People',search:'Search'};
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;
+  [...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===b));
+  ['shelf','people','search'].forEach(p=>$('#p-'+p).classList.toggle('on',p===t));
+  $('#hCount').style.display=t==='shelf'?'':'none';$('#sampleNote').style.display=t==='shelf'&&!st.edited?'':'none';
+  if(t==='shelf'){$('#hTitle').dataset.set='';setCur(cur);requestAnimationFrame(()=>{goTo(cur);fx()})}else $('#hTitle').textContent=tabT[t];
+  if(t==='people')renderPeople();if(t==='search')renderSearch()});
+document.addEventListener('click',e=>{const r=e.target.closest('.row');if(r){openSong(r.dataset.id);return}
+  const c=e.target.closest('[data-close]');if(c){hide(c.dataset.close);if(c.dataset.close==='ovList')lc=null}});
+document.addEventListener('keydown',e=>{const open=[...document.querySelectorAll('.ov.on')];
+  if(e.key==='Escape'&&open.length){const top=open.sort((a,b)=>(+b.style.zIndex||10)-(+a.style.zIndex||10))[0];hide(top.id);return}
+  if(!open.length&&$('#p-shelf').classList.contains('on')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    if(e.key==='ArrowLeft'){e.preventDefault();goTo(cur-1,true)}if(e.key==='ArrowRight'){e.preventDefault();goTo(cur+1,true)}if(e.key==='Enter'&&document.activeElement===track)openCur()}});
+
+const refresh=keep=>{renderShelf();$('#hTitle').dataset.set='';const c=Math.min(cur,slots.length-1);requestAnimationFrame(()=>{goTo(c);fx()});
+  if(!keep)renderList();else if(lc)renderList();
+  $('#sampleNote').style.display=st.edited||!$('#p-shelf').classList.contains('on')?'none':'';renderPeople();renderSearch()};
+
+$('#thBtn').onclick=()=>{applyTheme();$('#syUrl').value=sy.url||'';$('#syKey').value=sy.k||'';if(!sy.url)syMsg('','Not connected. Songs are kept on this phone only.');show('ovTheme')};
+$('#sySave').onclick=()=>{const u=$('#syUrl').value.trim(),k=$('#syKey').value.trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){syMsg('bad','Paste the web app address that ends in /exec');return}
+  if(!k){syMsg('bad','Add the key from your script');return}
+  sy={url:u,k,last:'',dirty:false,first:true};svSy();pull()};
+$('#syNow').onclick=()=>{if(!sy.url){syMsg('bad','Connect first');return}sy.dirty?push():pull()};
+$('#cpAll').onclick=()=>copyCsv(st.songs);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+window.addEventListener('online',()=>{sy.dirty?push():pull()});
+$('#modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;save();applyTheme()});
+$('#thList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.th=b.dataset.t;save();applyTheme()});
+applyTheme();
+renderShelf();
+$('#sampleNote').style.display=st.edited?'none':'';
+requestAnimationFrame(()=>{goTo(cur);fx();setCur(Math.min(cur,slots.length-1))});
+if(sy.url)pull();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
