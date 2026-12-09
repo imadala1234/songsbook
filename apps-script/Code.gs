@@ -3,7 +3,7 @@
  * Paste into Extensions > Apps Script, then Deploy > New deployment > Web app
  * (Execute as: Me, Who has access: Anyone). Copy the /exec address into the app's Settings.
  */
-const KEY = 'PUT-YOUR-KEY-HERE';
+const KEY = 'sb--Fk6aWwPtQURucduRw5c8bmC';
 
 const SONG_COLS = ['id', 'Title', 'Film or album', 'Year', 'Language', 'Genre', 'Singers', 'Composers', 'Lyricists',
   'Rating', 'Favourite line', 'Notes', 'Apple Music link', 'Artwork', 'Books'];
