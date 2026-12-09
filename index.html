@@ -280,17 +280,21 @@ const when=()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit
 const call=async(body)=>{const r=body?await fetch(sy.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}):await fetch(`${sy.url}?op=get&k=${encodeURIComponent(sy.k)}&t=${Date.now()}`);
   const j=await r.json();if(!j.ok)throw new Error(j.error||'Sync failed');return j};
 async function push(){if(!sy.url||busy)return;busy=true;syMsg('busy','Saving to Google Sheets…');
-  try{const s=sig();await call({op:'put',k:sy.k,data:{books:st.books,songs:st.songs}});sy.last=s;sy.dirty=sig()!==s;svSy();syMsg('ok','Saved to Google Sheets at '+when())}
+  try{const s=sig();await call({op:'put',k:sy.k,data:{books:st.books,songs:st.songs}});sy.last=s;mark();sy.dirty=sig()!==s;svSy();syMsg('ok','Saved to Google Sheets at '+when())}
   catch(e){syMsg('bad',e.message==='Wrong key'?'Wrong key. Check it in your script.':'Not saved yet. Will retry when online.')}
   busy=false;if(sy.dirty){clearTimeout(pushT);pushT=setTimeout(push,4000)}}
+const mark=()=>{sy.sids=st.songs.map(s=>s.id);sy.bids=st.books.map(b=>b.id)};
 async function pull(){if(!sy.url||busy)return;if(sy.dirty)return push();busy=true;syMsg('busy','Checking Google Sheets…');
-  try{const j=await call();const d=j.data||{};
-    if(sy.first&&Array.isArray(d.books)&&d.books.length&&st.songs.length){const bi=new Set(d.books.map(b=>b.id)),si=new Set((d.songs||[]).map(s=>s.id));
-      st.books=[...d.books,...st.books.filter(b=>!bi.has(b.id))];st.songs=[...(d.songs||[]),...st.songs.filter(s=>!si.has(s.id))];sy.first=false;sy.dirty=true;svSy();busy=false;refresh();return push()}
-    sy.first=false;
-    if(Array.isArray(d.books)&&d.books.length){st.books=d.books;st.songs=Array.isArray(d.songs)?d.songs:[];sy.last=sig();svSy();try{localStorage.setItem(K,JSON.stringify(st))}catch(e){};refresh()}
-    else if(st.books.length){busy=false;sy.dirty=true;return push()}
-    syMsg('ok','Up to date at '+when())}
+  try{const j=await call();const d=j.data||{};const rb=Array.isArray(d.books)?d.books:[],rs=Array.isArray(d.songs)?d.songs:[];
+    if(!rb.length){busy=false;if(st.books.length){sy.dirty=true;return push()}syMsg('ok','Up to date at '+when());return}
+    // keep anything made on this phone that the Sheet has never seen; drop only what was deleted elsewhere
+    const ks=new Set(sy.sids||[]),kb=new Set(sy.bids||[]),rsi=new Set(rs.map(s=>s.id)),rbi=new Set(rb.map(b=>b.id));
+    const newS=st.songs.filter(s=>!rsi.has(s.id)&&!ks.has(s.id)),newB=st.books.filter(b=>!rbi.has(b.id)&&!kb.has(b.id));
+    st.books=[...rb,...newB];st.songs=[...rs,...newS];sy.first=false;
+    try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}
+    refresh();
+    if(newS.length||newB.length){sy.dirty=true;svSy();busy=false;return push()}
+    sy.last=sig();mark();svSy();syMsg('ok','Up to date at '+when())}
   catch(e){syMsg('bad',e.message==='Wrong key'?'Wrong key. Check it in your script.':'Offline. Songs are safe on this phone.')}
   busy=false}
 const $=s=>document.querySelector(s);
