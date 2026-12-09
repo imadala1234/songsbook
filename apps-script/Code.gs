@@ -2,8 +2,10 @@
  * My Songbook: saves your songs to this Google Sheet.
  * Paste into Extensions > Apps Script, then Deploy > New deployment > Web app
  * (Execute as: Me, Who has access: Anyone). Copy the /exec address into the app's Settings.
+ * No key goes in this code: the first key the app connects with is saved privately in
+ * this script's properties, and every later request must use that same key.
+ * To start over with a new key, run resetKey once from the editor.
  */
-const KEY = 'sb--Fk6aWwPtQURucduRw5c8bmC';
 
 const SONG_COLS = ['id', 'Title', 'Film or album', 'Year', 'Language', 'Genre', 'Singers', 'Composers', 'Lyricists',
   'Rating', 'Favourite line', 'Notes', 'Apple Music link', 'Artwork', 'Books'];
@@ -20,8 +22,14 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function resetKey() { PropertiesService.getScriptProperties().deleteProperty('KEY'); }
+
 function handle_(p) {
-  if (p.k !== KEY) return out_({ ok: false, error: 'Wrong key' });
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('KEY');
+  const given = String(p.k || '').trim();
+  if (!key && given.length >= 12) { props.setProperty('KEY', given); key = given; }
+  if (!key || given !== key) return out_({ ok: false, error: 'Wrong key' });
   if (p.op === 'put') {
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
